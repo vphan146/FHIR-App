@@ -120,7 +120,7 @@
       var patient = data.patient;
       document.getElementById("page-title").textContent = formatName(patient) + "'s summary";
       document.getElementById("identity").textContent = [
-        patient.gender || "gender not recorded",
+        patient.gender ? capitalize(patient.gender) : "Gender not recorded",",
         formatDate(patient.birthDate),
         formatAge(patient.birthDate)
       ].join(" · ");
@@ -326,6 +326,11 @@
       node.hidden = false;
       node.textContent = (error && error.message) || String(error);
     }
+
+    function capitalize(text) {
+      return text.charAt(0).toUpperCase() + text.slice(1);
+    }
+    
   </script>
 </body>
 </html>
