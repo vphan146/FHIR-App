@@ -20,7 +20,7 @@
 </head>
 <body>
   <main>
-    <h1>My summary</h1>
+    <h1 id="page-title">My summary</h1>
 
     <section id="signed-out">
       <p>Sign in as the patient. This app builds an International Patient Summary from your sandbox record, then a SMART Health Link you can scan.</p>
@@ -31,10 +31,9 @@
     </section>
 
     <section id="record" hidden>
-      <h2>Patient</h2>
       <p id="identity"></p>
 
-      <h2>Problems</h2>
+      <h2>Health Conditions</h2>
       <ul id="problems"></ul>
       <h2>Allergies</h2>
       <ul id="allergies"></ul>
@@ -119,10 +118,10 @@
       document.getElementById("signed-out").hidden = true;
       document.getElementById("record").hidden = false;
       var patient = data.patient;
+      document.getElementById("page-title").textContent = formatName(patient) + "'s summary";
       document.getElementById("identity").textContent = [
-        formatName(patient),
         patient.gender || "gender not recorded",
-        patient.birthDate || "birth date not recorded",
+        formatDate(patient.birthDate),
         formatAge(patient.birthDate)
       ].join(" · ");
       fillList("problems", data.problems, function (item) { return codeText(item.code); });
@@ -294,6 +293,15 @@
       return (given + " " + (name.family || "")).trim() || "Name not recorded";
     }
 
+    function formatDate(isoDate) {
+      if (!isoDate) return "birth date not recorded";
+      var parts = isoDate.split("-");
+      var months = ["January","February","March","April","May","June","July",
+                "August","September","October","November","December"];
+      if (parts.length < 3) return isoDate;
+      return months[Number(parts[1]) - 1] + " " + Number(parts[2]) + ", " + parts[0];
+    }
+    
     function formatAge(birthDate) {
       if (!birthDate) return "age not recorded";
       var parts = birthDate.split("-");
