@@ -120,7 +120,7 @@
       var patient = data.patient;
       document.getElementById("page-title").textContent = formatName(patient) + "'s summary";
       document.getElementById("identity").textContent = [
-        patient.gender ? capitalize(patient.gender) : "Gender not recorded",",
+        patient.gender ? capitalize(patient.gender) : "Gender not recorded",
         formatDate(patient.birthDate),
         formatAge(patient.birthDate)
       ].join(" · ");
