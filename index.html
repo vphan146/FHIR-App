@@ -3,65 +3,568 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>My summary | SMART Patient App</title>
+  <title>CareBridge | Health summary</title>
   <script src="https://cdn.jsdelivr.net/npm/fhirclient@3.0.1/bundle/fhir-client.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js"></script>
   <style>
-    body { font-family: system-ui, sans-serif; margin: 2rem auto; max-width: 40rem; line-height: 1.45; padding: 0 1rem; }
-    section { margin-top: 1.5rem; }
-    h2 { font-size: 1.1rem; margin-bottom: 0.3rem; }
-    ul { margin: 0.2rem 0 0; padding-left: 1.2rem; }
-    button, textarea { font: inherit; }
-    textarea { width: 100%; min-height: 6rem; }
-    .error { color: #8a1f1f; }
-    .muted { color: #444; }
-    #qr { display: none; margin-top: 0.75rem; }
+    :root {
+      --bg: #f3f6f6;
+      --surface: #ffffff;
+      --ink: #10201e;
+      --ink-soft: #4a5b58;
+      --line: #e1e8e7;
+      --line-strong: #cbd7d5;
+      --accent: #0f766e;
+      --accent-dark: #0b5f59;
+      --accent-soft: #e6f4f1;
+      --notice-bg: #fbf7ea;
+      --notice-line: #eee2bf;
+      --alert: #a4231a;
+      --alert-soft: #fceceb;
+      --warn: #9a5300;
+      --warn-soft: #fdf3e5;
+      --radius: 14px;
+      --shadow: 0 1px 2px rgba(16, 36, 33, 0.05), 0 8px 20px rgba(16, 36, 33, 0.04);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { -webkit-text-size-adjust: 100%; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 44rem;
+      margin: 0 auto;
+      padding: 1.5rem 1rem 4rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .brand-mark {
+      width: 1.9rem;
+      height: 1.9rem;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #fff;
+      display: grid;
+      place-items: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .brand-name {
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .brand-tag {
+      color: var(--ink-soft);
+      font-size: 0.82rem;
+    }
+
+    h1 {
+      margin: 0 0 0.3rem;
+      font-size: 1.45rem;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    .patient-card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.2rem 1.25rem 1rem;
+      box-shadow: var(--shadow);
+    }
+
+    .identity {
+      margin: 0;
+      color: var(--ink-soft);
+      font-size: 0.95rem;
+    }
+
+    .source {
+      margin: 0.5rem 0 0;
+      font-size: 0.75rem;
+      color: var(--ink-soft);
+    }
+
+    .tabs {
+      display: flex;
+      gap: 0.2rem;
+      background: #e7eded;
+      border-radius: 999px;
+      padding: 0.22rem;
+      margin: 1rem 0;
+    }
+
+    .tabs button {
+      flex: 1 1 0;
+      border: 0;
+      background: transparent;
+      border-radius: 999px;
+      padding: 0.5rem 0.6rem;
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      color: var(--ink-soft);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .tabs button[aria-selected="true"] {
+      background: var(--surface);
+      color: var(--ink);
+      box-shadow: 0 1px 3px rgba(16, 36, 33, 0.13);
+    }
+
+    .tab-chip {
+      display: inline-block;
+      margin-left: 0.3rem;
+      padding: 0.08rem 0.3rem;
+      border-radius: 5px;
+      background: #d9ebe7;
+      color: var(--accent-dark);
+      font-size: 0.62rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      vertical-align: 0.08em;
+    }
+
+    .toolbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.7rem;
+      flex-wrap: wrap;
+      margin-bottom: 0.8rem;
+    }
+
+    .switch {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      font-size: 0.88rem;
+      color: var(--ink-soft);
+      cursor: pointer;
+      user-select: none;
+    }
+
+    .switch input {
+      width: 1.05rem;
+      height: 1.05rem;
+      accent-color: var(--accent);
+      margin: 0;
+      cursor: pointer;
+    }
+
+    .btn {
+      font: inherit;
+      font-size: 0.88rem;
+      font-weight: 600;
+      padding: 0.5rem 0.85rem;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      cursor: pointer;
+      transition: background 0.15s ease, border-color 0.15s ease;
+      text-decoration: none;
+      display: inline-block;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #fff;
+    }
+
+    .btn-primary:hover { background: var(--accent-dark); }
+
+    .btn-secondary {
+      background: var(--surface);
+      border-color: var(--line-strong);
+      color: var(--ink);
+    }
+
+    .btn-secondary:hover { border-color: #a9bab7; }
+
+    .btn-small {
+      font-size: 0.8rem;
+      padding: 0.34rem 0.65rem;
+    }
+
+    .notice {
+      font-size: 0.82rem;
+      line-height: 1.45;
+      color: #5a4a22;
+      background: var(--notice-bg);
+      border: 1px solid var(--notice-line);
+      border-radius: 10px;
+      padding: 0.6rem 0.75rem;
+      margin: 0 0 0.9rem;
+    }
+
+    .banner {
+      font-size: 0.85rem;
+      line-height: 1.45;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      border-radius: 10px;
+      padding: 0.65rem 0.8rem;
+      margin: 0 0 0.9rem;
+      font-weight: 600;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1rem 1.15rem;
+      margin-bottom: 0.8rem;
+      box-shadow: var(--shadow);
+    }
+
+    .card h2 {
+      margin: 0;
+      font-size: 0.98rem;
+      letter-spacing: -0.01em;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+    }
+
+    .count {
+      font-size: 0.72rem;
+      font-weight: 700;
+      color: var(--accent-dark);
+      background: var(--accent-soft);
+      padding: 0.1rem 0.45rem;
+      border-radius: 999px;
+      min-width: 1.5rem;
+      text-align: center;
+    }
+
+    .list {
+      list-style: none;
+      margin: 0.35rem 0 0;
+      padding: 0;
+    }
+
+    .item {
+      padding: 0.62rem 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .item:first-child {
+      border-top: 0;
+      padding-top: 0.3rem;
+    }
+
+    .item-row {
+      display: flex;
+      align-items: baseline;
+      gap: 0.5rem;
+      flex-wrap: wrap;
+    }
+
+    .item-title {
+      font-size: 0.94rem;
+      font-weight: 600;
+    }
+
+    .item-sub {
+      margin-top: 0.12rem;
+      font-size: 0.86rem;
+      color: var(--ink-soft);
+    }
+
+    .item-meta {
+      margin-top: 0.15rem;
+      font-size: 0.75rem;
+      color: var(--ink-soft);
+    }
+
+    .badge {
+      font-size: 0.66rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      padding: 0.12rem 0.4rem;
+      border-radius: 5px;
+      white-space: nowrap;
+    }
+
+    .badge-active { background: #e6f5eb; color: #186b3c; }
+    .badge-muted { background: #eef1f1; color: #5a6764; }
+    .badge-neutral { background: #eef1f1; color: #3f4d4a; }
+    .badge-warn { background: var(--warn-soft); color: var(--warn); }
+    .badge-alert { background: var(--alert-soft); color: var(--alert); }
+
+    .empty {
+      padding: 0.35rem 0;
+      font-size: 0.86rem;
+      color: var(--ink-soft);
+    }
+
+    .muted { color: var(--ink-soft); }
+    .small { font-size: 0.78rem; }
+
+    .share-card p { margin: 0.4rem 0 0; }
+    .share-card p:first-of-type { margin-top: 0.5rem; }
+
+    #share-status { font-size: 0.85rem; }
+
+    #share-link {
+      width: 100%;
+      min-height: 4.5rem;
+      margin-top: 0.6rem;
+      font: inherit;
+      font-size: 0.78rem;
+      padding: 0.5rem;
+      border: 1px solid var(--line-strong);
+      border-radius: 8px;
+      color: var(--ink-soft);
+      resize: vertical;
+    }
+
+    #qr {
+      display: none;
+      margin-top: 0.85rem;
+      padding: 0.75rem;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      width: max-content;
+      background: #fff;
+    }
+
+    #qr img, #qr canvas { display: block; }
+
+    .note-row {
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+
+    .note-info { min-width: 0; }
+
+    .note-view {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1rem 1.15rem;
+      margin: 1rem 0 0.8rem;
+      box-shadow: var(--shadow);
+    }
+
+    .note-view h3 {
+      margin: 0 0 0.15rem;
+      font-size: 1rem;
+    }
+
+    .note-view .item-meta { margin-top: 0; }
+
+    .note-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 0.75rem;
+    }
+
+    .note-frame {
+      width: 100%;
+      height: 30rem;
+      margin-top: 0.8rem;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      background: #fff;
+    }
+
+    .note-text {
+      margin: 0.8rem 0 0;
+      padding: 0.8rem;
+      max-height: 30rem;
+      overflow: auto;
+      background: #f7fafa;
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 0.8rem;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .footnote {
+      margin: 1.2rem 0 0;
+      font-size: 0.85rem;
+    }
+
+    .footnote a { color: var(--accent-dark); }
+
+    .error {
+      margin-top: 1rem;
+      padding: 0.7rem 0.85rem;
+      border-radius: 10px;
+      background: var(--alert-soft);
+      color: var(--alert);
+      font-size: 0.88rem;
+    }
+
+    .intro h2 { display: block; margin-bottom: 0.4rem; }
+    .intro p { margin: 0.5rem 0 0; font-size: 0.92rem; }
+    .intro .actions { margin-top: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }
+
+    :focus-visible {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    @media (max-width: 26rem) {
+      .brand-tag { display: none; }
+      h1 { font-size: 1.3rem; }
+      .tabs button { font-size: 0.82rem; padding: 0.48rem 0.4rem; }
+    }
+
+    @media print {
+      body { background: #fff; }
+      .app { max-width: none; padding: 0; }
+      .brand-tag,
+      .tabs,
+      .toolbar,
+      .share-card,
+      .banner,
+      .note-view,
+      .footnote { display: none !important; }
+      .card,
+      .patient-card {
+        border-color: #c9cfce;
+        box-shadow: none;
+        break-inside: avoid;
+      }
+      #panel-summary { display: block !important; }
+      #panel-notes { display: none !important; }
+      .btn { display: none !important; }
+      a { color: inherit; text-decoration: none; }
+    }
   </style>
 </head>
 <body>
-  <main>
-    <h1 id="page-title">My summary</h1>
+  <div class="app">
+    <header class="brand">
+      <span class="brand-mark" aria-hidden="true">CB</span>
+      <span class="brand-name">CareBridge</span>
+      <span class="brand-tag">A health summary you can carry to any appointment</span>
+    </header>
 
-    <section id="signed-out">
-      <p>Sign in as the patient. This app builds an International Patient Summary from your sandbox record, then a SMART Health Link you can scan.</p>
-      <ul>
-        <li><a href="./launch.html">Sign in</a></li>
-        <li><a href="./health.html">Health check</a></li>
-      </ul>
+    <section id="signed-out" class="card intro">
+      <h2>Sign in to build a summary</h2>
+      <p class="muted">This app reads a patient's record from the SMART sandbox and turns it into one page you can share: medications, allergies and health conditions, plus private notes from recent visits.</p>
+      <div class="actions">
+        <a class="btn btn-primary" href="./launch.html">Sign in</a>
+        <a class="btn btn-secondary" href="./health.html">Health check</a>
+      </div>
     </section>
 
     <section id="record" hidden>
-      <p id="identity"></p>
+      <div class="patient-card">
+        <h1 id="page-title">My summary</h1>
+        <p id="identity" class="identity"></p>
+        <p id="source-line" class="source"></p>
+      </div>
 
-      <h2>Health Conditions</h2>
-      <ul id="problems"></ul>
-      <h2>Allergies</h2>
-      <ul id="allergies"></ul>
-      <h2>Medications</h2>
-      <ul id="medications"></ul>
-      <h2>Immunizations</h2>
-      <ul id="immunizations"></ul>
-      <h2>Results</h2>
-      <ul id="results"></ul>
+      <nav class="tabs" role="tablist" aria-label="Summary sections">
+        <button id="tab-summary" type="button" role="tab" aria-selected="true" aria-controls="panel-summary">Shared summary</button>
+        <button id="tab-notes" type="button" role="tab" aria-selected="false" aria-controls="panel-notes">Visit notes<span class="tab-chip">Private</span></button>
+      </nav>
 
-      <section>
-        <h2>SMART Health Link</h2>
-        <p class="muted">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server so you can scan right away.</p>
-        <p><button id="share" type="button">Create health link</button></p>
-        <p id="share-status" class="muted"></p>
-        <textarea id="share-link" hidden readonly></textarea>
-        <p id="qr" aria-label="QR code for the SMART Health Link"></p>
-      </section>
+      <div id="panel-summary" role="tabpanel" aria-labelledby="tab-summary">
+        <div class="toolbar">
+          <label class="switch" for="active-only">
+            <input id="active-only" type="checkbox" checked>
+            Active only
+          </label>
+          <button id="print" class="btn btn-secondary" type="button">Print summary</button>
+        </div>
 
-      <p><a href="./" id="sign-out">Sign out</a></p>
+        <p class="notice">Built from records in the health system. Check the details with your parent or their care team before sharing.</p>
+
+        <section class="card">
+          <h2>Medications <span class="count" id="count-medications">0</span></h2>
+          <ul id="medications" class="list"></ul>
+        </section>
+
+        <section class="card">
+          <h2>Allergies <span class="count" id="count-allergies">0</span></h2>
+          <ul id="allergies" class="list"></ul>
+        </section>
+
+        <section class="card">
+          <h2>Health conditions <span class="count" id="count-conditions">0</span></h2>
+          <ul id="problems" class="list"></ul>
+        </section>
+
+        <section class="card">
+          <h2>Immunizations <span class="count" id="count-immunizations">0</span></h2>
+          <ul id="immunizations" class="list"></ul>
+        </section>
+
+        <section class="card">
+          <h2>Results <span class="count" id="count-results">0</span></h2>
+          <ul id="results" class="list"></ul>
+        </section>
+
+        <section class="card share-card">
+          <h2>Share with a clinic</h2>
+          <p class="muted small">Creates a SMART Health Link and hosts the encrypted summary on the public SHL demo server, so you can scan it right away.</p>
+          <p><button id="share" class="btn btn-primary" type="button">Create health link</button></p>
+          <p id="share-status" class="muted"></p>
+          <textarea id="share-link" hidden readonly aria-label="SMART Health Link"></textarea>
+          <p id="qr" aria-label="QR code for the SMART Health Link"></p>
+          <p class="muted small">Visit notes are never included in this link.</p>
+        </section>
+
+        <p class="footnote"><a href="./" id="sign-out">Sign out</a></p>
+      </div>
+
+      <div id="panel-notes" role="tabpanel" aria-labelledby="tab-notes" hidden>
+        <p class="banner">Private: these notes stay in this app. They are not included in a shared link or a printed summary.</p>
+        <ul id="notes" class="list card"></ul>
+
+        <div id="note-view" class="note-view" hidden>
+          <div class="note-head">
+            <div>
+              <h3 id="note-title">Visit note</h3>
+              <div id="note-meta" class="item-meta"></div>
+            </div>
+            <button id="note-close" class="btn btn-secondary btn-small" type="button">Close</button>
+          </div>
+          <div id="note-body"></div>
+        </div>
+      </div>
     </section>
 
     <p id="error" class="error" hidden></p>
-  </main>
+  </div>
+
   <script>
     var params = new URLSearchParams(location.search);
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
     var summary = null;
+    var fhirClient = null;
 
     FHIR.oauth2.ready()
       .then(loadSummary)
@@ -77,14 +580,41 @@
     });
 
     document.getElementById("share").addEventListener("click", function () {
-      createHealthLink(summary).catch(function (error) {
+      createHealthLink(visibleData()).catch(function (error) {
         document.getElementById("share-status").textContent = error.message || String(error);
       });
     });
 
+    document.getElementById("print").addEventListener("click", function () {
+      window.print();
+    });
+
+    document.getElementById("active-only").addEventListener("change", renderSummary);
+
+    document.getElementById("tab-summary").addEventListener("click", function () {
+      selectTab("summary");
+    });
+
+    document.getElementById("tab-notes").addEventListener("click", function () {
+      selectTab("notes");
+    });
+
+    document.getElementById("note-close").addEventListener("click", function () {
+      document.getElementById("note-view").hidden = true;
+    });
+
+    function selectTab(name) {
+      var isSummary = name === "summary";
+      document.getElementById("tab-summary").setAttribute("aria-selected", String(isSummary));
+      document.getElementById("tab-notes").setAttribute("aria-selected", String(!isSummary));
+      document.getElementById("panel-summary").hidden = !isSummary;
+      document.getElementById("panel-notes").hidden = isSummary;
+    }
+
     // The sandbox does not implement Patient/$summary. These reads are the
     // sections of an International Patient Summary, scoped to the signed-in patient.
     function loadSummary(client) {
+      fhirClient = client;
       var id = client.patient.id;
       return Promise.all([
         client.patient.read(),
@@ -92,7 +622,8 @@
         search(client, "AllergyIntolerance", id),
         search(client, "MedicationRequest", id),
         search(client, "Immunization", id),
-        search(client, "Observation", id)
+        search(client, "Observation", id),
+        search(client, "DocumentReference", id)
       ]).then(function (rows) {
         summary = {
           patient: rows[0],
@@ -100,7 +631,10 @@
           allergies: rows[2],
           medications: rows[3],
           immunizations: rows[4],
-          results: rows[5]
+          results: rows[5],
+          notes: sortNotes(rows[6]),
+          serverUrl: serverUrlOf(client),
+          loadedAt: new Date().toISOString()
         };
         return summary;
       });
@@ -114,6 +648,14 @@
         .catch(function () { return []; });
     }
 
+    function serverUrlOf(client) {
+      try {
+        return (client.state && client.state.serverUrl) || "";
+      } catch (error) {
+        return "";
+      }
+    }
+
     function showSummary(data) {
       document.getElementById("signed-out").hidden = true;
       document.getElementById("record").hidden = false;
@@ -124,27 +666,397 @@
         formatDate(patient.birthDate),
         formatAge(patient.birthDate)
       ].join(" · ");
-      fillList("problems", data.problems, function (item) { return codeText(item.code); });
-      fillList("allergies", data.allergies, function (item) { return codeText(item.code); });
-      fillList("medications", data.medications, medicationName);
-      fillList("immunizations", data.immunizations, function (item) { return codeText(item.vaccineCode); });
-      fillList("results", data.results, resultLine);
+      document.getElementById("source-line").textContent = sourceLine(data);
+      renderSummary();
+      renderNotes(data.notes);
     }
 
-    function fillList(id, items, label) {
+    function sourceLine(data) {
+      var host = "";
+      try {
+        host = data.serverUrl ? new URL(data.serverUrl).host : "";
+      } catch (error) {
+        host = "";
+      }
+      return [
+        host ? "Records from " + host : "Records from the health system",
+        "loaded " + formatShortDate(data.loadedAt)
+      ].join(" · ");
+    }
+
+    // What the screen shows is what gets shared: the same Active only filter applies.
+    function visibleData() {
+      var activeOnly = document.getElementById("active-only").checked;
+      return {
+        patient: summary.patient,
+        problems: activeOnly ? summary.problems.filter(isActiveCondition) : summary.problems,
+        allergies: activeOnly ? summary.allergies.filter(isActiveAllergy) : summary.allergies,
+        medications: activeOnly ? summary.medications.filter(isActiveMedication) : summary.medications,
+        immunizations: summary.immunizations,
+        results: summary.results
+      };
+    }
+
+    function renderSummary() {
+      if (!summary) return;
+      var data = visibleData();
+      var activeOnly = document.getElementById("active-only").checked;
+
+      setCount("count-medications", data.medications.length);
+      setCount("count-allergies", data.allergies.length);
+      setCount("count-conditions", data.problems.length);
+      setCount("count-immunizations", data.immunizations.length);
+      setCount("count-results", data.results.length);
+
+      fillList("medications", data.medications, {
+        empty: activeOnly ? "No active medications" : "None recorded",
+        title: medicationName,
+        badge: medicationBadge,
+        sub: medicationDetail,
+        meta: function (item) {
+          return item.authoredOn ? "Prescribed " + formatShortDate(item.authoredOn) : "";
+        }
+      });
+
+      fillList("allergies", data.allergies, {
+        empty: activeOnly ? "No active allergies" : "None recorded",
+        title: function (item) { return codeText(item.code) || "Allergy"; },
+        badge: allergyBadge,
+        sub: allergyDetail,
+        meta: function (item) {
+          return item.recordedDate ? "Recorded " + formatShortDate(item.recordedDate) : "";
+        }
+      });
+
+      fillList("problems", data.problems, {
+        empty: activeOnly ? "No active conditions" : "None recorded",
+        title: function (item) { return codeText(item.code) || "Condition"; },
+        badge: conditionBadge,
+        sub: null,
+        meta: conditionMeta
+      });
+
+      fillList("immunizations", data.immunizations, {
+        empty: "None recorded",
+        title: function (item) { return codeText(item.vaccineCode) || "Immunization"; },
+        badge: null,
+        sub: null,
+        meta: function (item) {
+          return item.occurrenceDateTime ? "Given " + formatShortDate(item.occurrenceDateTime) : "";
+        }
+      });
+
+      fillList("results", data.results, {
+        empty: "None recorded",
+        title: function (item) { return codeText(item.code) || "Result"; },
+        badge: null,
+        sub: resultValue,
+        meta: function (item) {
+          return item.effectiveDateTime ? formatShortDate(item.effectiveDateTime) : "";
+        }
+      });
+    }
+
+    function setCount(id, value) {
+      document.getElementById(id).textContent = String(value);
+    }
+
+    function fillList(id, items, spec) {
       var list = document.getElementById(id);
       list.textContent = "";
       if (!items.length) {
         var empty = document.createElement("li");
-        empty.textContent = "None recorded";
+        empty.className = "empty";
+        empty.textContent = spec.empty || "None recorded";
         list.appendChild(empty);
         return;
       }
       items.forEach(function (item) {
         var li = document.createElement("li");
-        li.textContent = label(item) || "Unnamed";
+        li.className = "item";
+
+        var row = document.createElement("div");
+        row.className = "item-row";
+
+        var title = document.createElement("span");
+        title.className = "item-title";
+        title.textContent = (spec.title ? spec.title(item) : "") || "Unnamed";
+        row.appendChild(title);
+
+        if (spec.badge) {
+          var badge = spec.badge(item);
+          if (badge) {
+            var pill = document.createElement("span");
+            pill.className = "badge badge-" + badge.tone;
+            pill.textContent = badge.label;
+            row.appendChild(pill);
+          }
+        }
+        li.appendChild(row);
+
+        var sub = spec.sub ? spec.sub(item) : "";
+        if (sub) {
+          var subNode = document.createElement("div");
+          subNode.className = "item-sub";
+          subNode.textContent = sub;
+          li.appendChild(subNode);
+        }
+
+        var meta = spec.meta ? spec.meta(item) : "";
+        if (meta) {
+          var metaNode = document.createElement("div");
+          metaNode.className = "item-meta";
+          metaNode.textContent = meta;
+          li.appendChild(metaNode);
+        }
+
         list.appendChild(li);
       });
+    }
+
+    function renderNotes(notes) {
+      var list = document.getElementById("notes");
+      list.textContent = "";
+      if (!notes.length) {
+        var empty = document.createElement("li");
+        empty.className = "empty";
+        empty.textContent = "No visit notes were found for this patient. The sandbox may not share notes, and they appear only when a clinic has made them available.";
+        list.appendChild(empty);
+        return;
+      }
+      notes.forEach(function (doc) {
+        var li = document.createElement("li");
+        li.className = "item";
+
+        var row = document.createElement("div");
+        row.className = "item-row note-row";
+
+        var info = document.createElement("div");
+        info.className = "note-info";
+
+        var title = document.createElement("span");
+        title.className = "item-title";
+        title.textContent = noteType(doc) || "Visit note";
+        info.appendChild(title);
+
+        var meta = document.createElement("div");
+        meta.className = "item-meta";
+        meta.textContent = [formatShortDate(noteDate(doc)), noteAuthor(doc)].filter(Boolean).join(" · ");
+        info.appendChild(meta);
+
+        row.appendChild(info);
+
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "btn btn-secondary btn-small";
+        button.textContent = "Open";
+        button.addEventListener("click", function () { openNote(doc); });
+        row.appendChild(button);
+
+        li.appendChild(row);
+        list.appendChild(li);
+      });
+    }
+
+    async function openNote(doc) {
+      var view = document.getElementById("note-view");
+      var body = document.getElementById("note-body");
+      view.hidden = false;
+      document.getElementById("note-title").textContent = noteType(doc) || "Visit note";
+      document.getElementById("note-meta").textContent =
+        [formatShortDate(noteDate(doc)), noteAuthor(doc)].filter(Boolean).join(" · ");
+      body.textContent = "";
+      var loading = document.createElement("p");
+      loading.className = "muted small";
+      loading.textContent = "Loading note…";
+      body.appendChild(loading);
+      view.scrollIntoView({ behavior: "smooth", block: "start" });
+
+      try {
+        var content = await noteContent(doc);
+        renderNoteBody(body, content);
+      } catch (error) {
+        body.textContent = "";
+        var failure = document.createElement("p");
+        failure.className = "muted small";
+        failure.textContent = "This note could not be opened. " + ((error && error.message) || String(error));
+        body.appendChild(failure);
+      }
+    }
+
+    async function noteContent(doc) {
+      var first = (doc.content || [])[0] || {};
+      var attachment = first.attachment || {};
+      if (attachment.data) {
+        return { base64: attachment.data, contentType: attachment.contentType || "" };
+      }
+      if (attachment.url) {
+        var resource = await fhirClient.request(relativePath(attachment.url));
+        if (resource && resource.resourceType === "Binary") {
+          return { base64: resource.data, contentType: resource.contentType || attachment.contentType || "" };
+        }
+        return { text: JSON.stringify(resource, null, 2), contentType: "text/plain" };
+      }
+      throw new Error("There is no attached document for this note.");
+    }
+
+    function relativePath(url) {
+      if (!url) return "";
+      var serverUrl = (summary && summary.serverUrl) || "";
+      if (url.indexOf("http") !== 0) return url.replace(/^\/+/, "");
+      if (serverUrl && url.indexOf(serverUrl) === 0) {
+        return url.slice(serverUrl.length).replace(/^\/+/, "");
+      }
+      return url;
+    }
+
+    function renderNoteBody(box, content) {
+      box.textContent = "";
+      var type = (content.contentType || "").toLowerCase();
+
+      if (content.base64) {
+        if (type.indexOf("pdf") !== -1) {
+          var frame = document.createElement("iframe");
+          frame.className = "note-frame";
+          frame.title = "Note document";
+          frame.src = "data:application/pdf;base64," + content.base64;
+          box.appendChild(frame);
+          return;
+        }
+        var text = decodeBase64(content.base64);
+        if (type.indexOf("html") !== -1) {
+          var page = document.createElement("iframe");
+          page.className = "note-frame";
+          page.title = "Note document";
+          page.setAttribute("sandbox", "");
+          page.srcdoc = text;
+          box.appendChild(page);
+          return;
+        }
+        var pre = document.createElement("pre");
+        pre.className = "note-text";
+        pre.textContent = text;
+        box.appendChild(pre);
+        return;
+      }
+
+      var fallback = document.createElement("pre");
+      fallback.className = "note-text";
+      fallback.textContent = content.text || "";
+      box.appendChild(fallback);
+    }
+
+    function decodeBase64(value) {
+      var binary = atob(String(value).replace(/\s/g, ""));
+      var bytes = new Uint8Array(binary.length);
+      for (var i = 0; i < binary.length; i += 1) bytes[i] = binary.charCodeAt(i);
+      return new TextDecoder("utf-8").decode(bytes);
+    }
+
+    // Filters: "Active only" hides stopped medications and resolved conditions.
+    function isActiveMedication(item) {
+      var status = item.status || "active";
+      return status === "active";
+    }
+
+    function isActiveCondition(item) {
+      var code = codingCode(item.clinicalStatus);
+      return !code || ["active", "recurrence", "relapse"].indexOf(code) !== -1;
+    }
+
+    function isActiveAllergy(item) {
+      var code = codingCode(item.clinicalStatus);
+      return !code || ["active", "recurrence", "relapse"].indexOf(code) !== -1;
+    }
+
+    function codingCode(codeable) {
+      if (!codeable) return "";
+      var coding = (codeable.coding || [])[0];
+      return (coding && coding.code) || "";
+    }
+
+    function medicationBadge(item) {
+      var status = item.status || "";
+      if (!status) return null;
+      var tone = "neutral";
+      if (status === "active") tone = "active";
+      else if (["stopped", "completed", "cancelled"].indexOf(status) !== -1) tone = "muted";
+      return { label: capitalize(status.replace(/-/g, " ")), tone: tone };
+    }
+
+    function medicationDetail(item) {
+      var dosage = (item.dosageInstruction || [])[0];
+      if (!dosage) return "";
+      if (dosage.text) return dosage.text;
+      var rate = (dosage.doseAndRate || [])[0];
+      var quantity = rate && rate.doseQuantity;
+      if (quantity && quantity.value != null) {
+        return quantity.value + (quantity.unit ? " " + quantity.unit : "");
+      }
+      return "";
+    }
+
+    function allergyBadge(item) {
+      var reaction = (item.reaction || [])[0];
+      var severity = reaction && reaction.severity;
+      if (severity) {
+        var tone = "neutral";
+        if (severity === "severe") tone = "alert";
+        else if (severity === "moderate") tone = "warn";
+        return { label: capitalize(severity), tone: tone };
+      }
+      return conditionBadge(item);
+    }
+
+    function allergyDetail(item) {
+      var reaction = (item.reaction || [])[0];
+      if (!reaction) return "";
+      return (reaction.manifestation || []).map(codeText).filter(Boolean).join(", ");
+    }
+
+    function conditionBadge(item) {
+      var code = codingCode(item.clinicalStatus);
+      if (!code) return null;
+      var isActive = ["active", "recurrence", "relapse"].indexOf(code) !== -1;
+      return { label: capitalize(code), tone: isActive ? "active" : "muted" };
+    }
+
+    function conditionMeta(item) {
+      if (item.recordedDate) return "Recorded " + formatShortDate(item.recordedDate);
+      if (item.onsetDateTime) return "Since " + formatShortDate(item.onsetDateTime);
+      return "";
+    }
+
+    function resultValue(item) {
+      var quantity = item.valueQuantity;
+      if (quantity && quantity.value != null) {
+        return quantity.value + (quantity.unit ? " " + quantity.unit : "");
+      }
+      if (item.valueString) return item.valueString;
+      if (item.valueCodeableConcept) return codeText(item.valueCodeableConcept);
+      return "";
+    }
+
+    function sortNotes(notes) {
+      return notes.slice().sort(function (a, b) {
+        return String(noteDate(b)).localeCompare(String(noteDate(a)));
+      });
+    }
+
+    function noteDate(doc) {
+      return doc.date || (doc.context && doc.context.period && doc.context.period.start) || "";
+    }
+
+    function noteType(doc) {
+      return codeText(doc.type);
+    }
+
+    function noteAuthor(doc) {
+      var authors = doc.author || [];
+      for (var i = 0; i < authors.length; i += 1) {
+        if (authors[i] && authors[i].display) return authors[i].display;
+      }
+      return "";
     }
 
     // SMART Health Link: encrypt the IPS, host it on the public SHL demo API,
@@ -223,7 +1135,7 @@
         subject: { reference: "urn:uuid:" + patient.id },
         date: new Date().toISOString(),
         title: "International Patient Summary",
-        author: [{ display: "SMART Patient App" }],
+        author: [{ display: "CareBridge" }],
         section: [
           section("Problems", "11450-4", problems),
           section("Allergies and intolerances", "48765-2", allergies),
@@ -274,16 +1186,6 @@
         || "Medication";
     }
 
-    function resultLine(resource) {
-      var name = codeText(resource.code) || "Result";
-      var quantity = resource.valueQuantity;
-      if (quantity && quantity.value != null) {
-        return name + ": " + quantity.value + (quantity.unit ? " " + quantity.unit : "");
-      }
-      if (resource.valueString) return name + ": " + resource.valueString;
-      return name;
-    }
-
     function formatName(patient) {
       var names = Array.isArray(patient.name) ? patient.name : [];
       var name = names.filter(function (item) { return item.use === "official"; })[0] || names[0];
@@ -296,12 +1198,20 @@
     function formatDate(isoDate) {
       if (!isoDate) return "birth date not recorded";
       var parts = isoDate.split("-");
-      var months = ["January","February","March","April","May","June","July",
-                "August","September","October","November","December"];
+      var months = ["January", "February", "March", "April", "May", "June", "July",
+        "August", "September", "October", "November", "December"];
       if (parts.length < 3) return isoDate;
       return months[Number(parts[1]) - 1] + " " + Number(parts[2]) + ", " + parts[0];
     }
-    
+
+    function formatShortDate(value) {
+      if (!value) return "";
+      var parts = String(value).slice(0, 10).split("-");
+      var months = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+      if (parts.length < 3) return String(value);
+      return months[Number(parts[1]) - 1] + " " + Number(parts[2]) + ", " + parts[0];
+    }
+
     function formatAge(birthDate) {
       if (!birthDate) return "age not recorded";
       var parts = birthDate.split("-");
@@ -312,6 +1222,11 @@
       var age = today.getFullYear() - year;
       if (today.getMonth() < month || (today.getMonth() === month && today.getDate() < day)) age -= 1;
       return age + " years";
+    }
+
+    function capitalize(text) {
+      if (!text) return "";
+      return text.charAt(0).toUpperCase() + text.slice(1);
     }
 
     function base64url(value) {
@@ -326,11 +1241,6 @@
       node.hidden = false;
       node.textContent = (error && error.message) || String(error);
     }
-
-    function capitalize(text) {
-      return text.charAt(0).toUpperCase() + text.slice(1);
-    }
-    
   </script>
 </body>
 </html>
