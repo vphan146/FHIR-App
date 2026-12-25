@@ -428,6 +428,131 @@
     .intro p { margin: 0.5rem 0 0; font-size: 0.92rem; }
     .intro .actions { margin-top: 1rem; display: flex; gap: 0.5rem; flex-wrap: wrap; }
 
+    .eyebrow {
+      margin: 0 0 0.35rem;
+      font-size: 0.72rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--accent-dark);
+      font-weight: 600;
+    }
+
+    .choice-grid {
+      display: grid;
+      gap: 0.75rem;
+      margin-top: 1rem;
+      grid-template-columns: 1fr;
+    }
+
+    .choice {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 0.25rem;
+      text-align: left;
+      font: inherit;
+      color: inherit;
+      cursor: pointer;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      padding: 1.1rem 1.15rem;
+      box-shadow: var(--shadow);
+      transition: border-color 0.15s ease, transform 0.15s ease;
+    }
+
+    .choice:hover {
+      border-color: var(--accent);
+      transform: translateY(-1px);
+    }
+
+    .choice-mark {
+      min-width: 2.3rem;
+      height: 2.1rem;
+      padding: 0 0.5rem;
+      border-radius: 9px;
+      display: grid;
+      place-items: center;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      font-size: 0.68rem;
+      font-weight: 700;
+      letter-spacing: 0.02em;
+    }
+
+    .choice-title {
+      font-size: 1rem;
+      font-weight: 600;
+      letter-spacing: -0.01em;
+      margin-top: 0.4rem;
+    }
+
+    .choice-sub {
+      font-size: 0.85rem;
+      color: var(--ink-soft);
+    }
+
+    .back-link {
+      background: none;
+      border: 0;
+      padding: 0;
+      margin: 0 0 0.55rem;
+      font: inherit;
+      font-size: 0.85rem;
+      color: var(--accent-dark);
+      cursor: pointer;
+    }
+
+    .person-button {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      gap: 0.8rem;
+      text-align: left;
+      font: inherit;
+      color: inherit;
+      background: transparent;
+      border: 0;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    .person-avatar {
+      flex: none;
+      width: 2.2rem;
+      height: 2.2rem;
+      border-radius: 999px;
+      display: grid;
+      place-items: center;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      font-size: 0.82rem;
+      font-weight: 700;
+    }
+
+    .person-text {
+      display: flex;
+      flex-direction: column;
+      gap: 0.1rem;
+    }
+
+    .person-name { font-weight: 600; }
+
+    .person-relation {
+      font-size: 0.82rem;
+      color: var(--ink-soft);
+    }
+
+    .person-arrow {
+      margin-left: auto;
+      color: var(--ink-soft);
+      font-size: 0.95rem;
+    }
+
+    @media (min-width: 34rem) {
+      .choice-grid { grid-template-columns: 1fr 1fr; }
+    }
+
     :focus-visible {
       outline: 2px solid var(--accent);
       outline-offset: 2px;
@@ -448,6 +573,7 @@
       .share-card,
       .banner,
       .note-view,
+      .back-link,
       .footnote { display: none !important; }
       .card,
       .patient-card {
@@ -479,8 +605,42 @@
       </div>
     </section>
 
+    <section id="chooser" hidden>
+      <div class="patient-card">
+        <p class="eyebrow">Signed in</p>
+        <h1>Whose record are you opening?</h1>
+        <p class="muted">CareBridge opens one person at a time, so the summary you share always belongs to the person in front of the clinician.</p>
+      </div>
+
+      <div class="choice-grid">
+        <button id="choice-self" class="choice" type="button">
+          <span class="choice-mark" aria-hidden="true">Me</span>
+          <span class="choice-title">Myself</span>
+          <span class="choice-sub" id="self-name">Open my own record</span>
+        </button>
+        <button id="choice-family" class="choice" type="button">
+          <span class="choice-mark" aria-hidden="true">Family</span>
+          <span class="choice-title">Family members</span>
+          <span class="choice-sub" id="family-count">Choose a person I help</span>
+        </button>
+      </div>
+
+      <p class="footnote"><a href="./" id="sign-out-choice">Sign out</a></p>
+    </section>
+
+    <section id="family" hidden>
+      <div class="patient-card">
+        <button id="family-back" class="back-link" type="button">Back</button>
+        <h1>Family members</h1>
+        <p class="muted">Pick the person whose summary you want to open.</p>
+      </div>
+      <ul id="family-list" class="list card"></ul>
+      <p class="footnote"><a href="./" id="sign-out-family">Sign out</a></p>
+    </section>
+
     <section id="record" hidden>
       <div class="patient-card">
+        <button id="switch-person" class="back-link" type="button">Switch person</button>
         <h1 id="page-title">My summary</h1>
         <p id="identity" class="identity"></p>
         <p id="source-line" class="source"></p>
@@ -500,7 +660,7 @@
           <button id="print" class="btn btn-secondary" type="button">Print summary</button>
         </div>
 
-        <p class="notice">Built from records in the health system. Check the details with your parent or their care team before sharing.</p>
+        <p class="notice" id="record-notice">Built from records in the health system. Check the details with your parent or their care team before sharing.</p>
 
         <section class="card">
           <h2>Medications <span class="count" id="count-medications">0</span></h2>
@@ -565,10 +725,14 @@
     var cameBackFromAuth = params.has("code") || params.has("error") || params.has("state");
     var summary = null;
     var fhirClient = null;
+    var selfRecord = null;
 
     FHIR.oauth2.ready()
       .then(loadSummary)
-      .then(showSummary)
+      .then(function (data) {
+        selfRecord = data;
+        showChooser();
+      })
       .catch(function (error) {
         if (cameBackFromAuth) showError(error);
       });
@@ -577,6 +741,27 @@
       event.preventDefault();
       sessionStorage.clear();
       location.href = "./";
+    });
+
+    ["sign-out-choice", "sign-out-family"].forEach(function (id) {
+      document.getElementById(id).addEventListener("click", function (event) {
+        event.preventDefault();
+        sessionStorage.clear();
+        location.href = "./";
+      });
+    });
+
+    document.getElementById("choice-self").addEventListener("click", function () {
+      if (selfRecord) showSummary(selfRecord, { sample: false });
+    });
+
+    document.getElementById("choice-family").addEventListener("click", showFamilyList);
+
+    document.getElementById("family-back").addEventListener("click", showChooser);
+
+    document.getElementById("switch-person").addEventListener("click", function (event) {
+      event.preventDefault();
+      showChooser();
     });
 
     document.getElementById("share").addEventListener("click", function () {
@@ -609,6 +794,166 @@
       document.getElementById("tab-notes").setAttribute("aria-selected", String(!isSummary));
       document.getElementById("panel-summary").hidden = !isSummary;
       document.getElementById("panel-notes").hidden = isSummary;
+    }
+
+    // Family members are sample records shipped with this demo. A patient-standalone
+    // SMART sign-in returns one patient only, so a real second person needs their own
+    // authorization (proxy access) before their record can be read from the server.
+    var familyMembers = [
+      {
+        name: "Lan Nguyen",
+        relation: "Mother",
+        record: {
+          patient: {
+            resourceType: "Patient",
+            id: "sample-mother",
+            name: [{ use: "official", text: "Lan Nguyen" }],
+            gender: "female",
+            birthDate: "1958-04-12"
+          },
+          problems: [
+            condition("Type 2 diabetes mellitus", "active", "2019-03-04"),
+            condition("High cholesterol", "active", "2021-06-18"),
+            condition("Diabetic peripheral neuropathy", "active", "2026-09-30")
+          ],
+          allergies: [
+            {
+              resourceType: "AllergyIntolerance",
+              code: { text: "Penicillin" },
+              clinicalStatus: statusConcept("active"),
+              recordedDate: "2015-11-02",
+              reaction: [
+                { severity: "moderate", manifestation: [{ text: "Hives" }, { text: "Itching" }] }
+              ]
+            }
+          ],
+          medications: [
+            medication("Metformin 500 mg tablet", "500 mg twice daily with meals", "active", "2019-03-10"),
+            medication("Empagliflozin 10 mg tablet", "10 mg each morning", "active", "2026-09-30"),
+            medication("Atorvastatin 10 mg tablet", "10 mg at bedtime", "active", "2026-11-18"),
+            medication("Amlodipine 5 mg tablet", "5 mg daily", "stopped", "2022-09-01")
+          ],
+          immunizations: [
+            immunization("Influenza vaccine", "2026-10-12"),
+            immunization("Pneumococcal vaccine", "2024-11-06")
+          ],
+          results: [
+            result("Hemoglobin A1c", 7.4, "%", "2026-11-18"),
+            result("LDL cholesterol", 2.6, "mmol/L", "2026-11-18")
+          ],
+          notes: sortNotes([
+            visitNote("Family medicine visit", "Dr. Sarah Chen", "2026-11-18",
+              "RmFtaWx5IG1lZGljaW5lIHZpc2l0IC0gTm92ZW1iZXIgMTgsIDIwMjYKClJlYXNvbiBmb3IgdmlzaXQ6IGRpYWJldGVzIGZvbGxvdy11cC4KCkExYyB0b2RheSBpcyA3LjQgcGVyY2VudCwgZG93biBmcm9tIDguMCBwZXJjZW50IGluIEF1Z3VzdC4gQmxvb2QgcHJlc3N1cmUgMTM4IG92ZXIgODIuIFdlaWdodCB1bmNoYW5nZWQuCgpQbGFuOgotIENvbnRpbnVlIG1ldGZvcm1pbiA1MDAgbWcgdHdpY2UgZGFpbHkgd2l0aCBtZWFscy4KLSBTdGFydCBhdG9ydmFzdGF0aW4gMTAgbWcgYXQgYmVkdGltZSBmb3IgY2hvbGVzdGVyb2wuCi0gUmVwZWF0IEExYyBhbmQgY2hvbGVzdGVyb2wgcGFuZWwgaW4gMyBtb250aHMuCi0gQm9vayBhIGRpYWJldGljIGV5ZSBleGFtIGJlZm9yZSB0aGUgbmV4dCB2aXNpdC4KLSBCcmluZyB0aGUgaG9tZSBnbHVjb3NlIGxvZyBuZXh0IHRpbWUuCgpQYXRpZW50IGFza2VkIGFib3V0IHN3ZWxsaW5nIGluIHRoZSBhbmtsZXMuIEFkdmlzZWQgdG8gZWxldmF0ZSBsZWdzIGFuZCByZXBvcnQgaWYgaXQgd29yc2Vucy4="),
+            visitNote("Endocrinology consult", "Dr. Alan Whitfield", "2026-09-30",
+              "RW5kb2NyaW5vbG9neSBjb25zdWx0IC0gU2VwdGVtYmVyIDMwLCAyMDI2CgpTZWVuIGZvciB0eXBlIDIgZGlhYmV0ZXMgd2l0aCByaXNpbmcgQTFjLgoKQTFjIDguMCBwZXJjZW50LiBLaWRuZXkgZnVuY3Rpb24gbm9ybWFsLiBObyBldmlkZW5jZSBvZiBmb290IHVsY2VyLiBTZW5zYXRpb24gcmVkdWNlZCBpbiBib3RoIGJpZyB0b2VzLgoKUGxhbjoKLSBLZWVwIG1ldGZvcm1pbiA1MDAgbWcgdHdpY2UgZGFpbHkuCi0gQWRkIGVtcGFnbGlmbG96aW4gMTAgbWcgZWFjaCBtb3JuaW5nLgotIERhaWx5IGZvb3QgY2hlY2tzOyBwb2RpYXRyeSByZWZlcnJhbCBwbGFjZWQuCi0gUmV0dXJuIGluIDQgbW9udGhzIHdpdGggbGFicy4KCkRpc2N1c3NlZCBsb3cgYmxvb2Qgc3VnYXIgc3ltcHRvbXMgYW5kIHdoZW4gdG8gY2FsbCB0aGUgY2xpbmljLg==")
+          ]),
+          serverUrl: "",
+          loadedAt: new Date().toISOString()
+        }
+      },
+      {
+        name: "Minh Nguyen",
+        relation: "Father",
+        record: {
+          patient: {
+            resourceType: "Patient",
+            id: "sample-father",
+            name: [{ use: "official", text: "Minh Nguyen" }],
+            gender: "male",
+            birthDate: "1954-08-02"
+          },
+          problems: [
+            condition("Gout", "active", "2016-05-22"),
+            condition("High cholesterol", "active", "2020-02-11"),
+            condition("Chronic kidney disease stage 2", "active", "2024-07-19"),
+            condition("Kidney stone", "resolved", "2018-03-14")
+          ],
+          allergies: [
+            {
+              resourceType: "AllergyIntolerance",
+              code: { text: "Sulfa drugs" },
+              clinicalStatus: statusConcept("active"),
+              recordedDate: "2012-08-30",
+              reaction: [
+                { severity: "severe", manifestation: [{ text: "Swelling of the face" }] }
+              ]
+            }
+          ],
+          medications: [
+            medication("Allopurinol 200 mg tablet", "200 mg daily", "active", "2026-10-07"),
+            medication("Rosuvastatin 10 mg tablet", "10 mg at bedtime", "active", "2020-02-11"),
+            medication("Naproxen 500 mg tablet", "500 mg twice daily for 5 days with food", "stopped", "2026-10-07")
+          ],
+          immunizations: [
+            immunization("Influenza vaccine", "2026-10-20"),
+            immunization("Shingles vaccine", "2025-05-02")
+          ],
+          results: [
+            result("Uric acid", 486, "µmol/L", "2026-10-21"),
+            result("LDL cholesterol", 3.2, "mmol/L", "2026-10-21")
+          ],
+          notes: sortNotes([
+            visitNote("Family medicine visit", "Dr. Sarah Chen", "2026-10-07",
+              "RmFtaWx5IG1lZGljaW5lIHZpc2l0IC0gT2N0b2JlciA3LCAyMDI2CgpSZWFzb24gZm9yIHZpc2l0OiBnb3V0IGZsYXJlIGFuZCBjaG9sZXN0ZXJvbCByZXZpZXcuCgpSaWdodCBiaWcgdG9lIHN3b2xsZW4gYW5kIHBhaW5mdWwgZm9yIGZvdXIgZGF5cywgaW1wcm92aW5nLiBVcmljIGFjaWQgNTIwLiBMREwgNC4xLgoKUGxhbjoKLSBOYXByb3hlbiA1MDAgbWcgdHdpY2UgZGFpbHkgZm9yIDUgZGF5cyB3aXRoIGZvb2QuCi0gQ29udGludWUgYWxsb3B1cmlub2wgMTAwIG1nIGRhaWx5OyBpbmNyZWFzZSB0byAyMDAgbWcgZGFpbHkgYWZ0ZXIgdGhlIGZsYXJlIHNldHRsZXMuCi0gQ29udGludWUgcm9zdXZhc3RhdGluIDEwIG1nIGF0IGJlZHRpbWUuCi0gQXZvaWQgYWxjb2hvbCBhbmQgc2hlbGxmaXNoIGR1cmluZyBmbGFyZXM7IGRyaW5rIG1vcmUgd2F0ZXIuCi0gUmVwZWF0IHVyaWMgYWNpZCBpbiA4IHdlZWtzLg=="),
+            visitNote("Lab results letter", "Dr. Sarah Chen", "2026-10-21",
+              "TGFiIHJlc3VsdHMgbGV0dGVyIC0gT2N0b2JlciAyMSwgMjAyNgoKUmVzdWx0cyBmcm9tIHRoZSBibG9vZCB3b3JrIG9yZGVyZWQgb24gT2N0b2JlciA3LgoKVXJpYyBhY2lkIDQ4NiAoaW1wcm92ZWQgZnJvbSA1MjApLgpMREwgY2hvbGVzdGVyb2wgMy4yIChpbXByb3ZlZCBmcm9tIDQuMSkuCktpZG5leSBmdW5jdGlvbiBzdGFibGUuCgpObyBjaGFuZ2VzIHRvIG1lZGljYXRpb25zIG5lZWRlZC4gS2VlcCB0aGUgY3VycmVudCBkb3NlIG9mIGFsbG9wdXJpbm9sIGFuZCByb3N1dmFzdGF0aW4uIFJlcGVhdCBibG9vZCB3b3JrIGluIDMgbW9udGhzLg==")
+          ]),
+          serverUrl: "",
+          loadedAt: new Date().toISOString()
+        }
+      }
+    ];
+
+    function statusConcept(code) {
+      return {
+        coding: [{ system: "http://terminology.hl7.org/CodeSystem/condition-clinical", code: code }]
+      };
+    }
+
+    function condition(text, code, recordedDate) {
+      return {
+        resourceType: "Condition",
+        code: { text: text },
+        clinicalStatus: statusConcept(code),
+        recordedDate: recordedDate
+      };
+    }
+
+    function medication(text, dosage, status, authoredOn) {
+      return {
+        resourceType: "MedicationRequest",
+        status: status,
+        medicationCodeableConcept: { text: text },
+        dosageInstruction: [{ text: dosage }],
+        authoredOn: authoredOn
+      };
+    }
+
+    function immunization(text, date) {
+      return {
+        resourceType: "Immunization",
+        vaccineCode: { text: text },
+        occurrenceDateTime: date
+      };
+    }
+
+    function result(text, value, unit, date) {
+      return {
+        resourceType: "Observation",
+        code: { text: text },
+        valueQuantity: { value: value, unit: unit },
+        effectiveDateTime: date
+      };
+    }
+
+    function visitNote(type, author, date, data) {
+      return {
+        resourceType: "DocumentReference",
+        type: { text: type },
+        date: date,
+        author: [{ display: author }],
+        content: [{ attachment: { contentType: "text/plain", data: data } }]
+      };
     }
 
     // The sandbox does not implement Patient/$summary. These reads are the
@@ -656,9 +1001,102 @@
       }
     }
 
-    function showSummary(data) {
+    function showChooser() {
       document.getElementById("signed-out").hidden = true;
+      document.getElementById("record").hidden = true;
+      document.getElementById("family").hidden = true;
+      document.getElementById("chooser").hidden = false;
+
+      if (selfRecord) {
+        var mine = formatName(selfRecord.patient);
+        document.getElementById("self-name").textContent =
+          mine === "Name not recorded" ? "Open my own record" : mine;
+      }
+
+      document.getElementById("family-count").textContent = familyMembers.length
+        ? familyMembers.length + (familyMembers.length === 1 ? " person" : " people") + " you help"
+        : "No one added yet";
+
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+
+    function showFamilyList() {
+      document.getElementById("chooser").hidden = true;
+      document.getElementById("record").hidden = true;
+      document.getElementById("family").hidden = false;
+
+      var list = document.getElementById("family-list");
+      list.textContent = "";
+
+      if (!familyMembers.length) {
+        var empty = document.createElement("li");
+        empty.className = "empty";
+        empty.textContent = "No family members are connected to this account yet.";
+        list.appendChild(empty);
+        return;
+      }
+
+      familyMembers.forEach(function (member) {
+        var li = document.createElement("li");
+        li.className = "item";
+
+        var button = document.createElement("button");
+        button.type = "button";
+        button.className = "person-button";
+
+        var avatar = document.createElement("span");
+        avatar.className = "person-avatar";
+        avatar.setAttribute("aria-hidden", "true");
+        avatar.textContent = initials(member.name);
+        button.appendChild(avatar);
+
+        var text = document.createElement("span");
+        text.className = "person-text";
+
+        var name = document.createElement("span");
+        name.className = "person-name";
+        name.textContent = member.name;
+        text.appendChild(name);
+
+        var relation = document.createElement("span");
+        relation.className = "person-relation";
+        relation.textContent = member.relation + " · " + [formatDate(member.record.patient.birthDate), formatAge(member.record.patient.birthDate)].join(" · ");
+        text.appendChild(relation);
+
+        button.appendChild(text);
+
+        var arrow = document.createElement("span");
+        arrow.className = "person-arrow";
+        arrow.setAttribute("aria-hidden", "true");
+        arrow.textContent = "›";
+        button.appendChild(arrow);
+
+        button.addEventListener("click", function () {
+          showSummary(member.record, { sample: true, relation: member.relation });
+        });
+
+        li.appendChild(button);
+        list.appendChild(li);
+      });
+    }
+
+    function initials(name) {
+      return String(name || "")
+        .split(/\s+/)
+        .filter(Boolean)
+        .slice(0, 2)
+        .map(function (part) { return part.charAt(0).toUpperCase(); })
+        .join("");
+    }
+
+    function showSummary(data, meta) {
+      var options = meta || {};
+      summary = data;
+      document.getElementById("signed-out").hidden = true;
+      document.getElementById("chooser").hidden = true;
+      document.getElementById("family").hidden = true;
       document.getElementById("record").hidden = false;
+
       var patient = data.patient;
       document.getElementById("page-title").textContent = formatName(patient) + "'s summary";
       document.getElementById("identity").textContent = [
@@ -666,9 +1104,20 @@
         formatDate(patient.birthDate),
         formatAge(patient.birthDate)
       ].join(" · ");
-      document.getElementById("source-line").textContent = sourceLine(data);
+
+      document.getElementById("source-line").textContent = options.sample
+        ? "Sample record for a family member · built into this demo, not read from the health system"
+        : sourceLine(data);
+
+      document.getElementById("record-notice").textContent = options.sample
+        ? "This family member's summary uses sample data built into the demo. In a real deployment the record would come from the health system once that person grants access."
+        : "Built from records in the health system. Check the details with your parent or their care team before sharing.";
+
       renderSummary();
       renderNotes(data.notes);
+      document.getElementById("note-view").hidden = true;
+      selectTab("summary");
+      window.scrollTo({ top: 0, behavior: "smooth" });
     }
 
     function sourceLine(data) {
