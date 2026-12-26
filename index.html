@@ -23,8 +23,8 @@
       --alert-soft: #fceceb;
       --warn: #9a5300;
       --warn-soft: #fdf3e5;
-      --radius: 14px;
-      --shadow: 0 1px 2px rgba(16, 36, 33, 0.05), 0 8px 20px rgba(16, 36, 33, 0.04);
+      --radius: 18px;
+      --shadow: 0 2px 6px rgba(16, 36, 33, 0.04), 0 12px 28px rgba(16, 36, 33, 0.06);
     }
 
     * { box-sizing: border-box; }
@@ -78,8 +78,8 @@
     }
 
     h1 {
-      margin: 0 0 0.3rem;
-      font-size: 1.45rem;
+      margin: 0 0 0.35rem;
+      font-size: 1.6rem;
       line-height: 1.2;
       letter-spacing: -0.02em;
     }
@@ -88,7 +88,7 @@
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: var(--radius);
-      padding: 1.2rem 1.25rem 1rem;
+      padding: 1.3rem 1.35rem 1.15rem;
       box-shadow: var(--shadow);
     }
 
@@ -107,9 +107,9 @@
     .tabs {
       display: flex;
       gap: 0.2rem;
-      background: #e7eded;
+      background: #e9efee;
       border-radius: 999px;
-      padding: 0.22rem;
+      padding: 0.25rem;
       margin: 1rem 0;
     }
 
@@ -130,7 +130,7 @@
     .tabs button[aria-selected="true"] {
       background: var(--surface);
       color: var(--ink);
-      box-shadow: 0 1px 3px rgba(16, 36, 33, 0.13);
+      box-shadow: 0 2px 6px rgba(16, 36, 33, 0.1);
     }
 
     .tab-chip {
@@ -178,8 +178,8 @@
       font: inherit;
       font-size: 0.88rem;
       font-weight: 600;
-      padding: 0.5rem 0.85rem;
-      border-radius: 10px;
+      padding: 0.55rem 0.95rem;
+      border-radius: 12px;
       border: 1px solid transparent;
       cursor: pointer;
       transition: background 0.15s ease, border-color 0.15s ease;
@@ -208,6 +208,18 @@
       border-radius: 11px;
     }
 
+    .changes-note {
+      margin: 0.2rem 0 0;
+      font-size: 0.78rem;
+      color: var(--ink-soft);
+    }
+
+    .changes-more {
+      margin-top: 0.45rem;
+      font-size: 0.78rem;
+      color: var(--ink-soft);
+    }
+
     .notice {
       font-size: 0.82rem;
       line-height: 1.45;
@@ -234,8 +246,8 @@
       background: var(--surface);
       border: 1px solid var(--line);
       border-radius: var(--radius);
-      padding: 1rem 1.15rem;
-      margin-bottom: 0.8rem;
+      padding: 1.15rem 1.25rem;
+      margin-bottom: 0.9rem;
       box-shadow: var(--shadow);
     }
 
@@ -267,12 +279,12 @@
     }
 
     .list.card {
-      margin: 0 0 0.8rem;
-      padding: 0.45rem 1.15rem;
+      margin: 0 0 0.9rem;
+      padding: 0.5rem 1.25rem;
     }
 
     .item {
-      padding: 0.62rem 0;
+      padding: 0.68rem 0;
       border-top: 1px solid var(--line);
     }
 
@@ -289,13 +301,13 @@
     }
 
     .item-title {
-      font-size: 0.94rem;
+      font-size: 0.95rem;
       font-weight: 600;
     }
 
     .item-sub {
-      margin-top: 0.12rem;
-      font-size: 0.86rem;
+      margin-top: 0.14rem;
+      font-size: 0.87rem;
       color: var(--ink-soft);
     }
 
@@ -310,8 +322,8 @@
       font-weight: 700;
       letter-spacing: 0.04em;
       text-transform: uppercase;
-      padding: 0.12rem 0.4rem;
-      border-radius: 5px;
+      padding: 0.14rem 0.44rem;
+      border-radius: 6px;
       white-space: nowrap;
     }
 
@@ -320,6 +332,22 @@
     .badge-neutral { background: #eef1f1; color: #3f4d4a; }
     .badge-warn { background: var(--warn-soft); color: var(--warn); }
     .badge-alert { background: var(--alert-soft); color: var(--alert); }
+
+    /* Allergies sit apart from the rest: soft rose, because this is the
+       section a clinician checks first before prescribing. */
+    .card-allergies {
+      background: #fcf2f4;
+      border-color: #f3dde1;
+    }
+
+    .card-allergies .count {
+      background: #f9e6e9;
+      color: #8c3b48;
+    }
+
+    .card-allergies .item {
+      border-top-color: #f3dde1;
+    }
 
     .empty {
       padding: 0.35rem 0;
@@ -628,7 +656,7 @@
       <p class="muted">This app reads a patient's record from the SMART sandbox and turns it into one page you can share: medications, allergies and health conditions, plus private notes from recent visits.</p>
       <div class="actions">
         <a class="btn btn-primary" href="./launch.html">Sign in</a>
-        <a class="btn btn-secondary" href="./health.html">Health check</a>
+        <a class="btn btn-secondary" href="./health.html">App status</a>
       </div>
     </section>
 
@@ -691,12 +719,18 @@
 
         <p class="notice" id="record-notice">Built from records in the health system. Check the details with your parent or their care team before sharing.</p>
 
+        <section class="card changes-card">
+          <h2>Changed recently</h2>
+          <p class="changes-note" id="changes-note"></p>
+          <ul id="changes" class="list"></ul>
+        </section>
+
         <section class="card">
           <h2>Medications <span class="count" id="count-medications">0</span></h2>
           <ul id="medications" class="list"></ul>
         </section>
 
-        <section class="card">
+        <section class="card card-allergies">
           <h2>Allergies <span class="count" id="count-allergies">0</span></h2>
           <ul id="allergies" class="list"></ul>
         </section>
@@ -1232,6 +1266,120 @@
           return item.effectiveDateTime ? formatShortDate(item.effectiveDateTime) : "";
         }
       });
+
+      renderChanges(summary);
+    }
+
+    // Recent changes: uses only dates already on the resources, so it needs no
+    // extra queries. A visit is not reliably timestamped, so this is a fixed
+    // window rather than a true "since your last visit".
+    var recentDays = 90;
+
+    function recentCutoff() {
+      var cutoff = new Date();
+      cutoff.setDate(cutoff.getDate() - recentDays);
+      return cutoff;
+    }
+
+    function toIsoDate(date) {
+      var month = String(date.getMonth() + 1);
+      var day = String(date.getDate());
+      if (month.length < 2) month = "0" + month;
+      if (day.length < 2) day = "0" + day;
+      return date.getFullYear() + "-" + month + "-" + day;
+    }
+
+    function isRecent(when, cutoff) {
+      if (!when) return false;
+      var date = new Date(String(when).slice(0, 10));
+      if (isNaN(date.getTime())) return false;
+      return date >= cutoff;
+    }
+
+    function recentChanges(data) {
+      var cutoff = recentCutoff();
+      var changes = [];
+
+      function add(kind, name, detail, when) {
+        if (!name || !isRecent(when, cutoff)) return;
+        changes.push({ kind: kind, name: name, detail: detail || "", when: when });
+      }
+
+      (data.medications || []).forEach(function (item) {
+        // Only new starts are dated in the data. A stopped medication has no
+        // stop date, so it cannot be placed in this window honestly.
+        if ((item.status || "") !== "active") return;
+        add("New medication", medicationName(item), medicationDetail(item), item.authoredOn);
+      });
+
+      (data.allergies || []).forEach(function (item) {
+        add("New allergy", codeText(item.code) || "Allergy", allergyDetail(item), item.recordedDate || item.onsetDateTime);
+      });
+
+      (data.problems || []).forEach(function (item) {
+        add("New condition", codeText(item.code) || "Condition", "", item.recordedDate || item.onsetDateTime);
+      });
+
+      (data.results || []).forEach(function (item) {
+        add("New result", codeText(item.code) || "Result", resultValue(item), item.effectiveDateTime || item.issued);
+      });
+
+      return changes.sort(function (a, b) {
+        return new Date(String(b.when).slice(0, 10)) - new Date(String(a.when).slice(0, 10));
+      });
+    }
+
+    function renderChanges(data) {
+      var list = document.getElementById("changes");
+      var note = document.getElementById("changes-note");
+      if (!list || !note) return;
+
+      note.textContent = "Anything recorded since " + formatShortDate(toIsoDate(recentCutoff())) + ".";
+      list.textContent = "";
+
+      var changes = recentChanges(data);
+      if (!changes.length) {
+        var empty = document.createElement("li");
+        empty.className = "empty";
+        empty.textContent = "Nothing new recorded in this period.";
+        list.appendChild(empty);
+        return;
+      }
+
+      var shown = changes.slice(0, 4);
+      shown.forEach(function (change) {
+        var li = document.createElement("li");
+        li.className = "item";
+
+        var row = document.createElement("div");
+        row.className = "item-row";
+        var title = document.createElement("span");
+        title.className = "item-title";
+        title.textContent = change.name;
+        row.appendChild(title);
+        li.appendChild(row);
+
+        if (change.detail) {
+          var sub = document.createElement("div");
+          sub.className = "item-sub";
+          sub.textContent = change.detail;
+          li.appendChild(sub);
+        }
+
+        var meta = document.createElement("div");
+        meta.className = "item-meta";
+        meta.textContent = change.kind + " · " + formatShortDate(change.when);
+        li.appendChild(meta);
+
+        list.appendChild(li);
+      });
+
+      if (changes.length > shown.length) {
+        var more = document.createElement("li");
+        more.className = "changes-more";
+        more.textContent = "and " + (changes.length - shown.length) + " more.";
+        list.appendChild(more);
+      }
     }
 
     function setCount(id, value) {
