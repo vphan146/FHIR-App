@@ -177,10 +177,10 @@
     .toolbar {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 0.7rem;
+      justify-content: flex-start;
+      gap: 0.6rem 1.5rem;
       flex-wrap: wrap;
-      margin-bottom: 0.8rem;
+      margin-bottom: 0.9rem;
     }
 
     .switch {
@@ -251,97 +251,6 @@
       font-size: 0.85rem;
       color: var(--ink-soft);
     }
-
-    .changes-picker {
-      display: flex;
-      align-items: center;
-      gap: 0.5rem 0.7rem;
-      flex-wrap: wrap;
-      margin-top: 0.7rem;
-    }
-
-    .changes-picker-label {
-      font-size: 0.85rem;
-      color: var(--ink-soft);
-    }
-
-    .changes-chips {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 0.45rem;
-    }
-
-    .chip {
-      display: inline-flex;
-      cursor: pointer;
-      position: relative;
-    }
-
-    .chip span {
-      display: inline-flex;
-      align-items: center;
-      min-height: 2.7rem;
-      padding: 0.45rem 0.85rem;
-      border: 1px solid var(--line-strong);
-      border-radius: 10px;
-      background: #f6f9f8;
-      color: var(--ink);
-      font-size: 0.9rem;
-      font-weight: 600;
-      transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
-    }
-
-    .chip:hover span {
-      border-color: var(--accent);
-      background: #eef6f4;
-    }
-
-    .chip input {
-      position: absolute;
-      opacity: 0;
-      width: 1px;
-      height: 1px;
-      margin: 0;
-      pointer-events: none;
-    }
-
-    .chip input:checked + span {
-      background: var(--accent);
-      border-color: var(--accent);
-      color: #fff;
-    }
-
-    .chip input:focus-visible + span {
-      outline: 3px solid var(--accent);
-      outline-offset: 2px;
-    }
-
-    @media (max-width: 30rem) {
-      .changes-chips {
-        display: grid;
-        grid-template-columns: 1fr 1fr;
-        gap: 0.5rem;
-        width: 100%;
-      }
-
-      .chip,
-      .chip span { width: 100%; }
-
-      .chip span {
-        justify-content: center;
-        font-size: 0.85rem;
-        padding: 0.45rem 0.5rem;
-        white-space: nowrap;
-      }
-    }
-
-    .changes-off {
-      margin: 0.25rem 0 0;
-      font-size: 0.85rem;
-      color: var(--ink-soft);
-    }
-
-    .changes-card.is-off .changes-note { display: none; }
 
     .notice {
       font-size: 0.92rem;
@@ -750,9 +659,7 @@
       .note-view,
       .back-link,
       .card-links,
-      .changes-picker,
       .footnote { display: none !important; }
-      .changes-card.is-off { display: none !important; }
       .card,
       .patient-card {
         border-color: #c9cfce;
@@ -836,35 +743,17 @@
             <input id="active-only" type="checkbox" checked>
             Active only
           </label>
+          <label class="switch" for="show-changes">
+            <input id="show-changes" type="checkbox" checked>
+            Changed recently
+          </label>
         </div>
 
         <p class="notice" id="record-notice">Built from records in the health system. Check the details with your parent or their care team before sharing.</p>
 
         <section class="card changes-card" id="changes-card">
           <h2>Changed recently</h2>
-          <div class="changes-picker">
-            <span class="changes-picker-label" id="changes-picker-label">Show changes from</span>
-            <div class="changes-chips" id="changes-picker" role="radiogroup" aria-labelledby="changes-picker-label">
-              <label class="chip">
-                <input type="radio" name="changes-range" value="3" checked>
-                <span>Last 3 months</span>
-              </label>
-              <label class="chip">
-                <input type="radio" name="changes-range" value="6">
-                <span>Last 6 months</span>
-              </label>
-              <label class="chip">
-                <input type="radio" name="changes-range" value="12">
-                <span>Last 12 months</span>
-              </label>
-              <label class="chip">
-                <input type="radio" name="changes-range" value="off">
-                <span>Don't show</span>
-              </label>
-            </div>
-          </div>
           <p class="changes-note" id="changes-note"></p>
-          <p class="changes-off" id="changes-off" hidden>Hidden. This will not appear in a shared summary or in print.</p>
           <ul id="changes" class="list"></ul>
         </section>
 
@@ -978,7 +867,7 @@
 
     document.getElementById("active-only").addEventListener("change", renderSummary);
 
-    document.getElementById("changes-picker").addEventListener("change", renderSummary);
+    document.getElementById("show-changes").addEventListener("change", renderSummary);
 
     document.getElementById("tab-summary").addEventListener("click", function () {
       selectTab("summary");
@@ -1503,23 +1392,11 @@
       var list = document.getElementById("changes");
       var note = document.getElementById("changes-note");
       var card = document.getElementById("changes-card");
-      var range = document.querySelector('input[name="changes-range"]:checked');
-      if (!list || !note || !card || !range) return;
+      var toggle = document.getElementById("show-changes");
+      if (!list || !note || !card || !toggle) return;
 
-      var off = document.getElementById("changes-off");
-      if (!off) return;
-
-      if (range.value === "off") {
-        card.classList.add("is-off");
-        off.hidden = false;
-        list.hidden = true;
-        list.textContent = "";
-        return;
-      }
-      card.classList.remove("is-off");
-      off.hidden = true;
-      list.hidden = false;
-      recentMonths = Number(range.value) || 3;
+      card.hidden = !toggle.checked;
+      if (!toggle.checked) return;
 
       note.textContent = "Anything recorded since " + formatShortDate(toIsoDate(recentCutoff())) + ".";
       list.textContent = "";
