@@ -241,7 +241,7 @@
     }
 
     .changes-note {
-      margin: 0.25rem 0 0;
+      margin: 0.55rem 0 0;
       font-size: 0.85rem;
       color: var(--ink-soft);
     }
@@ -252,28 +252,87 @@
       color: var(--ink-soft);
     }
 
-    .changes-range {
-      font: inherit;
-      font-size: 0.85rem;
-      font-weight: 600;
-      color: var(--ink);
-      background: #f4f7f7;
-      border: 1px solid var(--line-strong);
-      border-radius: 10px;
-      padding: 0.3rem 0.5rem;
-      min-height: 2.5rem;
-      cursor: pointer;
-      max-width: 10.5rem;
-      flex: none;
-      margin-left: auto;
-      transition: border-color 0.18s ease, background-color 0.18s ease;
+    .changes-picker {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem 0.7rem;
+      flex-wrap: wrap;
+      margin-top: 0.7rem;
     }
 
-    .changes-range:hover { border-color: var(--line-strong); }
+    .changes-picker-label {
+      font-size: 0.85rem;
+      color: var(--ink-soft);
+    }
 
-    .changes-range:focus-visible {
-      outline: 2px solid var(--accent);
-      outline-offset: 1px;
+    .changes-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.45rem;
+    }
+
+    .chip {
+      display: inline-flex;
+      cursor: pointer;
+      position: relative;
+    }
+
+    .chip span {
+      display: inline-flex;
+      align-items: center;
+      min-height: 2.7rem;
+      padding: 0.45rem 0.85rem;
+      border: 1px solid var(--line-strong);
+      border-radius: 10px;
+      background: #f6f9f8;
+      color: var(--ink);
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: background-color 0.18s ease, border-color 0.18s ease, color 0.18s ease;
+    }
+
+    .chip:hover span {
+      border-color: var(--accent);
+      background: #eef6f4;
+    }
+
+    .chip input {
+      position: absolute;
+      opacity: 0;
+      width: 1px;
+      height: 1px;
+      margin: 0;
+      pointer-events: none;
+    }
+
+    .chip input:checked + span {
+      background: var(--accent);
+      border-color: var(--accent);
+      color: #fff;
+    }
+
+    .chip input:focus-visible + span {
+      outline: 3px solid var(--accent);
+      outline-offset: 2px;
+    }
+
+    @media (max-width: 30rem) {
+      .changes-chips {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 0.5rem;
+        width: 100%;
+      }
+
+      .chip,
+      .chip span { width: 100%; }
+
+      .chip span {
+        justify-content: center;
+        font-size: 0.85rem;
+        padding: 0.45rem 0.5rem;
+        white-space: nowrap;
+      }
     }
 
     .changes-off {
@@ -691,7 +750,7 @@
       .note-view,
       .back-link,
       .card-links,
-      .changes-range,
+      .changes-picker,
       .footnote { display: none !important; }
       .changes-card.is-off { display: none !important; }
       .card,
@@ -782,14 +841,28 @@
         <p class="notice" id="record-notice">Built from records in the health system. Check the details with your parent or their care team before sharing.</p>
 
         <section class="card changes-card" id="changes-card">
-          <h2>Changed recently
-            <select id="changes-range" class="changes-range" aria-label="How far back to look for changes">
-              <option value="3" selected>Last 3 months</option>
-              <option value="6">Last 6 months</option>
-              <option value="12">Last 12 months</option>
-              <option value="off">Don't show</option>
-            </select>
-          </h2>
+          <h2>Changed recently</h2>
+          <div class="changes-picker">
+            <span class="changes-picker-label" id="changes-picker-label">Show changes from</span>
+            <div class="changes-chips" id="changes-picker" role="radiogroup" aria-labelledby="changes-picker-label">
+              <label class="chip">
+                <input type="radio" name="changes-range" value="3" checked>
+                <span>Last 3 months</span>
+              </label>
+              <label class="chip">
+                <input type="radio" name="changes-range" value="6">
+                <span>Last 6 months</span>
+              </label>
+              <label class="chip">
+                <input type="radio" name="changes-range" value="12">
+                <span>Last 12 months</span>
+              </label>
+              <label class="chip">
+                <input type="radio" name="changes-range" value="off">
+                <span>Don't show</span>
+              </label>
+            </div>
+          </div>
           <p class="changes-note" id="changes-note"></p>
           <p class="changes-off" id="changes-off" hidden>Hidden. This will not appear in a shared summary or in print.</p>
           <ul id="changes" class="list"></ul>
@@ -905,7 +978,7 @@
 
     document.getElementById("active-only").addEventListener("change", renderSummary);
 
-    document.getElementById("changes-range").addEventListener("change", renderSummary);
+    document.getElementById("changes-picker").addEventListener("change", renderSummary);
 
     document.getElementById("tab-summary").addEventListener("click", function () {
       selectTab("summary");
@@ -1261,9 +1334,11 @@
         ? "Sample record for a family member · built into this demo, not read from the health system"
         : sourceLine(data);
 
-      document.getElementById("record-notice").textContent = options.sample
+      var notice = document.getElementById("record-notice");
+      notice.hidden = !options.sample;
+      notice.textContent = options.sample
         ? "This family member's summary uses sample data built into the demo. In a real deployment the record would come from the health system once that person grants access."
-        : "Built from records in the health system. Check the details with your parent or their care team before sharing.";
+        : "";
 
       renderSummary();
       renderNotes(data.notes);
@@ -1347,7 +1422,9 @@
         }
       });
 
-      fillList("results", data.results, {
+      fillList("results", newestFirst(data.results, function (item) {
+        return item.effectiveDateTime || item.issued;
+      }), {
         empty: "None recorded",
         title: function (item) { return codeText(item.code) || "Result"; },
         badge: null,
@@ -1426,7 +1503,7 @@
       var list = document.getElementById("changes");
       var note = document.getElementById("changes-note");
       var card = document.getElementById("changes-card");
-      var range = document.getElementById("changes-range");
+      var range = document.querySelector('input[name="changes-range"]:checked');
       if (!list || !note || !card || !range) return;
 
       var off = document.getElementById("changes-off");
@@ -1784,6 +1861,19 @@
       if (item.valueString) return item.valueString;
       if (item.valueCodeableConcept) return codeText(item.valueCodeableConcept);
       return "";
+    }
+
+    // Newest first, so the most recent test sits at the top of the list and an
+    // older result never pushes it down. Undated items go last.
+    function newestFirst(items, dateOf) {
+      return items.slice().sort(function (a, b) {
+        var left = String(dateOf(a) || "");
+        var right = String(dateOf(b) || "");
+        if (!left && !right) return 0;
+        if (!left) return 1;
+        if (!right) return -1;
+        return right.localeCompare(left);
+      });
     }
 
     function sortNotes(notes) {
