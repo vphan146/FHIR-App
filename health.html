@@ -3,13 +3,138 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Health Check | SMART Patient App</title>
+  <title>App status | CareBridge</title>
+  <style>
+    :root {
+      --bg: #f3f6f6;
+      --surface: #ffffff;
+      --ink: #10201e;
+      --ink-soft: #4a5b58;
+      --line: #e1e8e7;
+      --accent: #0f766e;
+      --accent-dark: #0b5f59;
+      --accent-soft: #e6f4f1;
+      --radius: 18px;
+      --shadow: 0 2px 6px rgba(16, 36, 33, 0.04), 0 12px 28px rgba(16, 36, 33, 0.06);
+    }
+
+    * { box-sizing: border-box; }
+
+    html { -webkit-text-size-adjust: 100%; }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", system-ui, sans-serif;
+      font-size: 16px;
+      line-height: 1.5;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .app {
+      max-width: 32rem;
+      margin: 0 auto;
+      padding: 1.5rem 1rem 4rem;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 0.55rem;
+      margin-bottom: 1.15rem;
+    }
+
+    .brand-mark {
+      width: 1.9rem;
+      height: 1.9rem;
+      border-radius: 9px;
+      background: var(--accent);
+      color: #fff;
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+      display: grid;
+      place-items: center;
+      flex: none;
+    }
+
+    .brand-name {
+      font-weight: 700;
+      font-size: 1.05rem;
+      letter-spacing: -0.01em;
+    }
+
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 1.6rem 1.5rem 1.5rem;
+    }
+
+    h1 {
+      margin: 0 0 0.5rem;
+      font-size: 1.6rem;
+      line-height: 1.2;
+      letter-spacing: -0.02em;
+    }
+
+    p {
+      margin: 0 0 1rem;
+      color: var(--ink-soft);
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+      margin-bottom: 1rem;
+      padding: 0.3rem 0.7rem;
+      border-radius: 999px;
+      background: var(--accent-soft);
+      color: var(--accent-dark);
+      font-size: 0.85rem;
+      font-weight: 600;
+    }
+
+    .dot {
+      width: 0.5rem;
+      height: 0.5rem;
+      border-radius: 50%;
+      background: var(--accent);
+      flex: none;
+    }
+
+    .footnote {
+      margin: 1.35rem 0 0;
+      font-size: 0.85rem;
+    }
+
+    a {
+      color: var(--accent-dark);
+      font-weight: 600;
+      text-decoration: none;
+      border-bottom: 1px solid rgba(11, 95, 89, 0.35);
+    }
+
+    a:hover { border-bottom-color: var(--accent-dark); }
+  </style>
 </head>
 <body>
-  <main>
-    <h1>Health Check</h1>
-    <p>OK. Static hosting is working and I am awesome.</p>
-    <p><a href="./">Back to the app</a></p>
-  </main>
+  <div class="app">
+    <header class="brand">
+      <span class="brand-mark">CB</span>
+      <span class="brand-name">CareBridge</span>
+    </header>
+
+    <section class="card">
+      <h1>App status</h1>
+      <p class="status"><span class="dot"></span>Running</p>
+      <p>This page loaded, so the app files are being served correctly.</p>
+      <p>It does not read or show any health information.</p>
+      <p class="footnote"><a href="./">Back to CareBridge</a></p>
+    </section>
+  </div>
 </body>
 </html>
